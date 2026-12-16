@@ -8,20 +8,31 @@ It runs on your own computer or server. There is no central service and no accou
 ## Install with Docker
 
 ```sh
-git clone https://github.com/mbbrueckner/restock-radar && cd restock-radar
-mkdir data
+mkdir -p restock-radar/data && cd restock-radar
+curl -O https://raw.githubusercontent.com/mbbrueckner/restock-radar/main/compose.yaml
 docker compose run --rm radar init          # creates data/config.toml
 docker compose run --rm radar test-notify
 docker compose up -d                        # after adding your events, see below
 docker compose logs -f
 ```
 
-## Install without Docker
-
-Needs [uv](https://docs.astral.sh/uv/). Run this in a copy of this repository:
+If `id -u` does not print 1000, first put your ids into a file called `.env`:
 
 ```sh
-uv tool install .
+printf 'RADAR_UID=%s\nRADAR_GID=%s\n' "$(id -u)" "$(id -g)" > .env
+```
+
+The shops may refuse rented servers more often than a home connection. Try
+`docker compose run --rm radar inspect <url>` there first.
+
+Update with `docker compose pull && docker compose up -d`.
+
+## Install without Docker
+
+Needs [uv](https://docs.astral.sh/uv/) and Git:
+
+```sh
+uv tool install git+https://github.com/mbbrueckner/restock-radar
 radar install-browser
 radar init                                  # prints where the configuration is
 radar test-notify
@@ -101,5 +112,11 @@ uv run mypy                          # type check
 uv run ruff check --fix              # lint
 uv run ruff format
 ```
+
+Build and try the Docker image with
+`docker build -t ghcr.io/mbbrueckner/restock-radar . && docker compose up`.
+
+To release, raise the version with `uv version --bump minor`, commit it, and push a tag
+with the same number, such as `v0.2.0`. GitHub then tests and publishes the image.
 
 To add a shop, see `src/restock_radar/sources/base.py`.
