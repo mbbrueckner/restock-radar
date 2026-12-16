@@ -16,9 +16,10 @@ ENV PLAYWRIGHT_BROWSERS_PATH=/ms-playwright \
 WORKDIR /app
 
 # Dependencies and Firefox come first: they rarely change and take the longest.
+# Playwright's own Node.js needs libatomic1.
 COPY pyproject.toml uv.lock ./
 RUN uv sync --locked --no-dev --no-install-project --no-cache \
-    && apt-get update && apt-get install -y --no-install-recommends xvfb \
+    && apt-get update && apt-get install -y --no-install-recommends libatomic1 xvfb \
     && playwright install --with-deps firefox \
     && rm -rf /var/lib/apt/lists/*
 
