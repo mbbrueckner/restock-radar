@@ -1,0 +1,10 @@
+services:
+  radar:
+    image: ghcr.io/mbbrueckner/restock-radar:latest
+    # Must own ./data. If `id -u` does not print 1000, set RADAR_UID and RADAR_GID.
+    user: "${RADAR_UID:-1000}:${RADAR_GID:-1000}"
+    volumes:
+      - ./data:/data
+    init: true # cleans up leftover Firefox processes
+    shm_size: 1gb # browsers can crash with Docker's default of 64 MB
+    restart: unless-stopped
