@@ -5,6 +5,7 @@ not recordings of the real sites, so they cannot prove that those still look lik
 """
 
 import json
+import os
 from contextlib import asynccontextmanager
 from decimal import Decimal
 from unittest.mock import AsyncMock
@@ -90,6 +91,8 @@ async def fetch(source, answers):
         async with LocalBrowser(answers) as browser:
             return await source.fetch(EVENT, browser)
     except BrowserUnavailable as error:
+        if "CI" in os.environ:  # there, a missing browser must not go unnoticed
+            raise
         pytest.skip(str(error))
 
 
