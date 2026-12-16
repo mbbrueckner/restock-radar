@@ -10,17 +10,15 @@ It runs on your own computer or server. There is no central service and no accou
 ```sh
 mkdir -p restock-radar/data && cd restock-radar
 curl -O https://raw.githubusercontent.com/mbbrueckner/restock-radar/main/compose.yaml
+printf 'RADAR_UID=%s\nRADAR_GID=%s\n' "$(id -u)" "$(id -g)" > .env   # who owns ./data
 docker compose run --rm radar init          # creates data/config.toml
 docker compose run --rm radar test-notify
 docker compose up -d                        # after adding your events, see below
 docker compose logs -f
 ```
 
-If `id -u` does not print 1000, first put your ids into a file called `.env`:
-
-```sh
-printf 'RADAR_UID=%s\nRADAR_GID=%s\n' "$(id -u)" "$(id -g)" > .env
-```
+If you see "No permission to access", the `data` folder belongs to another user. Fix it with
+`sudo chown -R "$(id -u):$(id -g)" data`.
 
 The shops may refuse rented servers more often than a home connection. Try
 `docker compose run --rm radar inspect <url>` there first.

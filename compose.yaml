@@ -1,7 +1,7 @@
 services:
   radar:
     image: ghcr.io/mbbrueckner/restock-radar:latest
-    # Must own ./data. If `id -u` does not print 1000, set RADAR_UID and RADAR_GID.
+    # Must own ./data. Set RADAR_UID and RADAR_GID in .env, see the README.
     user: "${RADAR_UID:-1000}:${RADAR_GID:-1000}"
     volumes:
       - ./data:/data
