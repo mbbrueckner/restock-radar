@@ -26,7 +26,8 @@ RUN uv sync --locked --no-dev --no-install-project --no-cache \
 COPY README.md LICENSE ./
 COPY src ./src
 RUN uv sync --locked --no-dev --no-editable --no-cache \
-    && install -d -o 1000 -g 1000 /data
+    && install -d -o 1000 -g 1000 /data \
+    && install -d -m 1777 /tmp/.X11-unix # otherwise Xvfb prints an error
 
 COPY docker-entrypoint.sh /usr/local/bin/
 
