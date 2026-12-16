@@ -17,7 +17,7 @@ CREATE TABLE IF NOT EXISTS seen (
 -- Only holds things that are currently failing.
 CREATE TABLE IF NOT EXISTS problems (
     key TEXT PRIMARY KEY, failures INTEGER NOT NULL, retry_at REAL NOT NULL,
-    reported INTEGER NOT NULL
+    reported INTEGER NOT NULL -- when the user was last told, 0 = never
 );
 -- One row per message and destination, deleted once delivered.
 CREATE TABLE IF NOT EXISTS outbox (
@@ -40,7 +40,7 @@ class SeenKey:
 class Problem:
     failures: int = 0  # in a row
     retry_at: float = 0
-    reported: bool = False  # the user has been told
+    reported_at: float = 0  # when the user was last told, 0 = never
 
 
 @dataclass(frozen=True)
@@ -103,7 +103,7 @@ class Store:
         row = self._db.execute(
             "SELECT failures, retry_at, reported FROM problems WHERE key = ?", (key,)
         ).fetchone()
-        return Problem(row[0], row[1], bool(row[2])) if row else Problem()
+        return Problem(*row) if row else Problem()
 
     def save_problem(
         self,
@@ -115,7 +115,7 @@ class Store:
         with self._transaction():
             self._db.execute(
                 "INSERT OR REPLACE INTO problems VALUES (?, ?, ?, ?)",
-                (key, problem.failures, problem.retry_at, problem.reported),
+                (key, problem.failures, problem.retry_at, problem.reported_at),
             )
             self._queue(messages, destinations)
 

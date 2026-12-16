@@ -28,10 +28,17 @@ def all_gone(watch: str, shop: str, url: str) -> Message:
     return Message(f"Gone on {shop}: {watch}", "No matching tickets left.", url, Priority.LOW)
 
 
-def check_failing(shop: str, reason: str, pause_seconds: float, url: str) -> Message:
+def check_failing(
+    shop: str, reason: str, pause_seconds: float, url: str, *, reminder: bool
+) -> Message:
     pause = f" Next try in {pause_seconds / 60:.0f} minutes." if pause_seconds else ""
     body = f"Availability is unknown: {reason}.{pause}"
-    return Message(f"Cannot check {shop}", body, url)
+    return Message(f"{'Still cannot' if reminder else 'Cannot'} check {shop}", body, url)
+
+
+def browser_unavailable(reason: str, url: str) -> Message:
+    body = f"No events are being checked. {reason.splitlines()[0]}"
+    return Message("Restock Radar has stopped", body, url)
 
 
 def unknown_category(watch: str, wanted: str, available: Sequence[str], url: str) -> Message:
