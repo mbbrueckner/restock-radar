@@ -35,7 +35,7 @@ max_minutes = 10
 # [[watch]]
 # name = "My concert"
 # url = "https://www.eventim.de/event/some-concert-12345678/"
-# sources = ["eventim", "fansale"]   # first sale and resale
+# sources = ["fansale"]              # add "eventim" for the first sale (experimental)
 # category = "innenraum"             # part of the category name; leave out for any
 # min_tickets = 2                    # size of one offer; fanSALE only,
 # max_tickets = 4                    # because Eventim shows no quantity
@@ -69,7 +69,7 @@ class Schedule(_Model):
 class Watch(_Model):
     name: Annotated[str, Field(min_length=1)]
     url: str
-    sources: Annotated[list[SourceName], Field(min_length=1)] = ["eventim", "fansale"]
+    sources: Annotated[list[SourceName], Field(min_length=1)] = ["fansale"]
     category: Annotated[str, Field(min_length=1)] | None = None
     min_tickets: Annotated[int, Field(ge=1)] = 1
     max_tickets: int | None = None
