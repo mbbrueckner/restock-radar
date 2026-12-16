@@ -1,2 +1,1 @@
-def main() -> None:
-    print("Hello from restock-radar!")
+"""Restock Radar: watches ticket shops and sends a push message. It never buys anything."""
