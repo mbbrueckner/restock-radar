@@ -1,0 +1,96 @@
+# Checks every push. A version tag such as v0.1.0 also publishes the Docker image.
+name: CI
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  IMAGE: ghcr.io/mbbrueckner/restock-radar
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      matrix:
+        python: ["3.12", "3.13", "3.14"]
+    env:
+      UV_PYTHON: ${{ matrix.python }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+      - run: uv sync --locked
+      - run: uv run ruff check
+      - run: uv run ruff format --check
+      - run: uv run mypy
+      - run: uv run playwright install --with-deps firefox
+      - run: uv run pytest
+
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/build-push-action@v7
+        with:
+          load: true
+          tags: ${{ env.IMAGE }}:latest # the name in compose.yaml, so it is used below
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: The data folder is writable
+        run: |
+          mkdir data
+          printf 'RADAR_UID=%s\nRADAR_GID=%s\n' "$(id -u)" "$(id -g)" > .env
+          docker compose run --rm radar init
+          test -s data/config.toml
+
+      # Without a network the shops are never contacted. Firefox still has to start
+      # on the virtual screen before "Check failed" can be printed.
+      - name: Firefox starts
+        run: |
+          docker run --rm --init --network none --shm-size 1g "$IMAGE" \
+            inspect https://www.eventim.de/event/test-1/ | tee output.txt || true
+          test "$(grep -c 'Check failed: browser error' output.txt)" = 2
+
+  publish:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [test, image]
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+      - name: The tag matches the version in pyproject.toml
+        run: test "v$(uv version --short)" = "$GITHUB_REF_NAME"
+      - uses: docker/setup-qemu-action@v4 # to build for arm64
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - id: meta
+        uses: docker/metadata-action@v6
+        with:
+          images: ${{ env.IMAGE }}
+          tags: |
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+      - uses: docker/build-push-action@v7
+        with:
+          push: true
+          platforms: linux/amd64,linux/arm64
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
