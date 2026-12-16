@@ -53,6 +53,18 @@ def test_init_creates_the_config_once(radar, tmp_path):
     assert "already exists" in output
 
 
+@pytest.mark.parametrize("command", ["init", "check"])
+def test_folder_of_another_user_is_explained(radar, monkeypatch, command):
+    def denied(*args, **kwargs):
+        raise PermissionError(13, "Permission denied")
+
+    monkeypatch.setattr("restock_radar.config.os.open", denied)
+    monkeypatch.setattr("restock_radar.config.Path.read_text", denied)
+    code, output = radar(command)
+    assert code == 1
+    assert "No permission to access" in output
+
+
 @pytest.mark.parametrize("command", ["run", "check", "test-notify"])
 def test_missing_config_says_how_to_create_it(radar, command):
     code, output = radar(command)

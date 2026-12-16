@@ -110,6 +110,8 @@ def load(path: Path) -> Config:
         return Config.model_validate(tomllib.loads(path.read_text(encoding="utf-8")))
     except FileNotFoundError:
         raise ConfigError(f"{path} does not exist. Create it with: radar init") from None
+    except PermissionError:
+        raise _no_permission(path) from None
     except tomllib.TOMLDecodeError as error:
         raise ConfigError(f"{path} is not valid TOML: {error}") from None
     except ValidationError as error:
@@ -123,12 +125,21 @@ def load(path: Path) -> Config:
 def create(path: Path) -> str:
     """Write a starter config and return its random ntfy topic. Never overwrites."""
     topic = f"restock-radar-{secrets.token_hex(8)}"
-    path.parent.mkdir(parents=True, exist_ok=True)
     try:
+        path.parent.mkdir(parents=True, exist_ok=True)
         # Notification URLs can contain passwords: readable by the owner only.
         descriptor = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
     except FileExistsError:
         raise ConfigError(f"{path} already exists, leaving it unchanged") from None
+    except PermissionError:
+        raise _no_permission(path) from None
     with open(descriptor, "w", encoding="utf-8") as file:
         file.write(TEMPLATE.format(topic=topic, min_pause=MIN_PAUSE_MINUTES))
     return topic
+
+
+def _no_permission(path: Path) -> ConfigError:
+    return ConfigError(
+        f"No permission to access {path}. With Docker, the data folder must belong to the "
+        "user ID in the .env file, see the installation steps in the README."
+    )
