@@ -1,5 +1,6 @@
 """Decides which offers a watch is interested in. Pure functions."""
 
+import re
 from collections.abc import Iterable
 
 from .config import Watch
@@ -7,7 +8,12 @@ from .models import Offer
 
 
 def category_matches(watch: Watch, category: str) -> bool:
-    return watch.category is None or watch.category.casefold() in category.casefold()
+    return watch.category is None or _normalize(watch.category) in _normalize(category)
+
+
+def _normalize(category: str) -> str:
+    """The shops write the same category as "Stehplatz - Tribüne" and "Stehplatz Tribüne"."""
+    return re.sub(r"[\W_]+", " ", category).strip().casefold()
 
 
 def matches(watch: Watch, offer: Offer) -> bool:

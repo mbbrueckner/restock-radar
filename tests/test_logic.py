@@ -26,6 +26,8 @@ def offer(**changes) -> Offer:
         ({}, {}, True),
         ({"category": "INNENRAUM"}, {}, True),
         ({"category": "innenraum"}, {"category": "Sitzplatz Oberrang"}, False),
+        ({"category": "Stehplatz - Tribüne"}, {"category": "Stehplatz Tribüne"}, True),
+        ({"category": "stehplatz tribüne"}, {"category": "Stehplatz - Tribüne"}, True),
         ({"min_tickets": 2}, {}, True),
         ({"min_tickets": 3}, {}, False),
         ({"min_tickets": 3}, {"quantity": None}, True),
