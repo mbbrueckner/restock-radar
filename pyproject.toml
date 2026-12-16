@@ -3,6 +3,8 @@ name = "restock-radar"
 version = "0.1.0"
 description = "Get a push message when Eventim or fanSALE tickets matching your filters become available"
 readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
 authors = [
     { name = "mbbrueckner", email = "mikabenbrueckner@icloud.com" }
 ]
