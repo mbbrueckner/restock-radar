@@ -37,8 +37,9 @@ radar test-notify
 radar run
 ```
 
-A browser window opens for a moment during each check, because the shops refuse browsers
-without one. On a server without a screen, use Docker.
+A browser window opens during each check, because the shops refuse browsers
+without one. Each page stays open for 6 to 15 seconds and is scrolled a little. On a
+server without a screen, use Docker.
 
 ## Configure
 

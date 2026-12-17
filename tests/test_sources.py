@@ -4,6 +4,7 @@ The fixtures follow the selectors and field names of the original scripts. They 
 not recordings of the real sites, so they cannot prove that those still look like this.
 """
 
+import asyncio
 import json
 import os
 from contextlib import asynccontextmanager
@@ -13,7 +14,7 @@ from unittest.mock import AsyncMock
 import pytest
 from playwright.async_api import Error as PlaywrightError
 
-from restock_radar.browser import Browser, BrowserUnavailable, _explain, open_page
+from restock_radar.browser import Browser, BrowserUnavailable, _explain, linger, open_page
 from restock_radar.errors import Blocked, Temporary, Unreadable
 from restock_radar.models import EventRef
 from restock_radar.sources import eventim, fansale
@@ -69,7 +70,7 @@ class LocalBrowser(Browser):
     """Answers every request from a dictionary of URL -> (status, content type, body)."""
 
     def __init__(self, answers):
-        super().__init__(headless=True)
+        super().__init__(headless=True, visit_seconds=(0.0, 0.0))
         self.answers = answers
 
     @asynccontextmanager
@@ -92,6 +93,24 @@ async def fetch(source, answers):
             return await source.fetch(EVENT, browser)
     except BrowserUnavailable as error:
         if "CI" in os.environ:  # there, a missing browser must not go unnoticed
+            raise
+        pytest.skip(str(error))
+
+
+async def test_visit_scrolls_the_page():
+    tall_page = """<body style="height: 5000px">
+    <script>addEventListener("scroll", () => { document.title = "scrolled" })</script>"""
+    try:
+        async with (
+            LocalBrowser({"https://shop.test/": (200, "text/html", tall_page)}) as browser,
+            browser.page() as page,
+        ):
+            await open_page(page, "https://shop.test/", "the shop")
+            await linger(page, asyncio.get_running_loop().time() + 0.5)
+            assert await page.evaluate("scrollY") > 0
+            assert await page.title() == "scrolled"
+    except BrowserUnavailable as error:
+        if "CI" in os.environ:
             raise
         pytest.skip(str(error))
 
