@@ -1,6 +1,6 @@
 [project]
 name = "restock-radar"
-version = "0.1.1"
+version = "0.2.0"
 description = "Get a push message when Eventim or fanSALE tickets matching your filters become available"
 readme = "README.md"
 license = "MIT"
